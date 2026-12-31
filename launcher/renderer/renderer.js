@@ -27,7 +27,6 @@ function drawVoid(time) {
   ctx.fillStyle = 'rgba(11, 6, 20, 0.35)';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  // Волны пустоты
   for (let w = 0; w < 3; w++) {
     ctx.beginPath();
     const baseY = canvas.height * (0.3 + w * 0.22);
@@ -42,7 +41,6 @@ function drawVoid(time) {
     ctx.stroke();
   }
 
-  // Частицы проклятой энергии
   for (const p of particles) {
     p.y -= p.speed;
     p.phase += 0.01;
@@ -60,7 +58,6 @@ function drawVoid(time) {
     ctx.fill();
   }
 
-  // Редкие глитч-полосы
   glitchTimer--;
   if (glitchTimer <= 0) {
     glitchTimer = 120 + Math.random() * 240;
@@ -73,37 +70,22 @@ function drawVoid(time) {
 }
 requestAnimationFrame(drawVoid);
 
-/* Логика лаунчера */
+/* Автономный лаунчер: выбор папки и версии, скачивание и запуск */
 const api = window.jjk;
 const els = {
   dir: document.getElementById('mc-dir'),
   browse: document.getElementById('browse'),
   dirStatus: document.getElementById('dir-status'),
   versions: document.getElementById('versions'),
-  launch: document.getElementById('launch'),
+  autoLaunch: document.getElementById('auto-launch'),
   launchStatus: document.getElementById('launch-status'),
   log: document.getElementById('log'),
-  externalRow: document.getElementById('external-row'),
-  externalCommand: document.getElementById('external-command'),
-  javaPath: document.getElementById('java-path'),
-  playerName: document.getElementById('player-name'),
-  accessToken: document.getElementById('access-token')
+  progress: document.getElementById('progress'),
+  progressBar: document.getElementById('progress-bar')
 };
 
 let currentConfig = null;
-let saveTimer = null;
-let pendingPatch = {};
-
-function saveConfig(patch) {
-  // Накопляем правки, чтобы быстрая смена нескольких полей не теряла обновления
-  pendingPatch = { ...pendingPatch, ...patch };
-  clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => {
-    const patchToSave = pendingPatch;
-    pendingPatch = {};
-    api.saveConfig(patchToSave).then((config) => { currentConfig = config; });
-  }, 300);
-}
+let selectedVersion = null;
 
 function setStatus(el, text, kind) {
   el.textContent = text;
@@ -115,31 +97,46 @@ function appendLog(text) {
   els.log.scrollTop = els.log.scrollHeight;
 }
 
-async function refreshVersions() {
-  const dir = els.dir.value.trim();
-  if (!dir) {
-    els.versions.innerHTML = '<div class="empty">Укажите путь к .minecraft</div>';
-    return;
-  }
-  const versions = await api.listVersions(dir);
-  if (versions.length === 0) {
-    els.versions.innerHTML = '<div class="empty">Версии не найдены (папки versions нет или пуста)</div>';
-    setStatus(els.dirStatus, 'Версии не найдены', 'error');
-    return;
-  }
+function saveConfig(patch) {
+  api.saveConfig(patch).then((config) => { currentConfig = config; });
+}
+
+function renderVersions(versions) {
   els.versions.innerHTML = '';
-  for (const v of versions) {
+  if (!versions.length) {
+    els.versions.innerHTML = '<div class="empty">Версии не найдены</div>';
+    return;
+  }
+  const ids = versions.map((version) => version.id);
+  if (!selectedVersion || !ids.includes(selectedVersion)) {
+    const preferred = versions.find((version) => version.id === '1.20.1');
+    selectedVersion = preferred ? preferred.id : versions[0].id;
+  }
+  for (const version of versions) {
     const card = document.createElement('button');
-    card.className = 'version-card' + (currentConfig && currentConfig.version === v.id ? ' selected' : '');
-    card.textContent = v.name + '  [' + v.id + ']';
+    card.className = 'version-card' + (selectedVersion === version.id ? ' selected' : '');
+    card.textContent = version.name + '  [' + version.id + ']';
     card.addEventListener('click', () => {
-      document.querySelectorAll('.version-card').forEach((c) => c.classList.remove('selected'));
+      selectedVersion = version.id;
+      document.querySelectorAll('.version-card').forEach((cardElement) => cardElement.classList.remove('selected'));
       card.classList.add('selected');
-      saveConfig({ version: v.id });
+      saveConfig({ version: version.id });
     });
     els.versions.appendChild(card);
   }
-  setStatus(els.dirStatus, 'Найдено версий: ' + versions.length, 'ok');
+}
+
+async function refreshVersions() {
+  els.versions.innerHTML = '<div class="empty">Загрузка списка версий…</div>';
+  try {
+    const versions = await api.remoteVersions();
+    renderVersions(versions);
+  } catch (error) {
+    const dir = els.dir.value.trim();
+    const local = dir ? await api.listVersions(dir) : [];
+    els.versions.innerHTML = '<div class="empty">Онлайн-список недоступен. Показаны локальные версии.</div>';
+    renderVersions(local);
+  }
 }
 
 els.browse.addEventListener('click', async () => {
@@ -147,33 +144,20 @@ els.browse.addEventListener('click', async () => {
   if (!result) return;
   els.dir.value = result.dir;
   saveConfig({ minecraftDir: result.dir });
-  if (result.valid) {
-    setStatus(els.dirStatus, 'Путь валиден', 'ok');
-  } else {
-    setStatus(els.dirStatus, result.errors.join('; '), 'error');
-  }
-  await refreshVersions();
+  setStatus(els.dirStatus, result.valid ? 'Путь валиден' : result.errors.join('; '), result.valid ? 'ok' : 'error');
 });
 
-els.dir.addEventListener('change', async () => {
+els.dir.addEventListener('change', () => {
   saveConfig({ minecraftDir: els.dir.value.trim() });
-  await refreshVersions();
 });
 
-els.javaPath.addEventListener('change', () => saveConfig({ javaPath: els.javaPath.value.trim() }));
-els.playerName.addEventListener('change', () => saveConfig({ playerName: els.playerName.value.trim() }));
-els.accessToken.addEventListener('change', () => saveConfig({ accessToken: els.accessToken.value.trim() }));
-els.externalCommand.addEventListener('change', () => saveConfig({ externalCommand: els.externalCommand.value.trim() }));
-
-document.querySelectorAll('input[name="mode"]').forEach((radio) => {
-  radio.addEventListener('change', () => {
-    els.externalRow.classList.toggle('hidden', radio.value !== 'external' || !radio.checked);
-    saveConfig({ launchMode: document.querySelector('input[name="mode"]:checked').value });
-  });
-});
-
-els.launch.addEventListener('click', async () => {
-  const payload = { minecraftDir: els.dir.value.trim(), version: currentConfig ? currentConfig.version : '' };
+els.autoLaunch.addEventListener('click', async () => {
+  const payload = {
+    minecraftDir: els.dir.value.trim(),
+    version: selectedVersion,
+    playerName: 'JJK_Player',
+    accessToken: ''
+  };
   if (!payload.minecraftDir) {
     setStatus(els.launchStatus, 'Сначала укажите путь к .minecraft', 'error');
     return;
@@ -182,20 +166,26 @@ els.launch.addEventListener('click', async () => {
     setStatus(els.launchStatus, 'Сначала выберите версию', 'error');
     return;
   }
-  els.launch.disabled = true;
-  setStatus(els.launchStatus, 'Подготовка к запуску…');
-  const mode = document.querySelector('input[name="mode"]:checked').value;
-  const result = mode === 'external'
-    ? await api.launchExternal(payload)
-    : await api.launch(payload);
-  els.launch.disabled = false;
+  els.autoLaunch.disabled = true;
+  els.progress.classList.remove('hidden');
+  els.progressBar.style.width = '0%';
+  setStatus(els.launchStatus, 'Подготовка автономной загрузки…');
+  const result = await api.autoLaunch(payload);
+  els.autoLaunch.disabled = false;
   if (result.ok) {
-    setStatus(els.launchStatus, mode === 'external'
-      ? 'Внешний лаунчер запущен: ' + result.command
-      : 'Minecraft запущен (PID ' + result.pid + '). Удачной охоты, текущий.', 'ok');
+    els.progressBar.style.width = '100%';
+    setStatus(els.launchStatus, 'Minecraft запущен (PID ' + result.pid + ').', 'ok');
   } else {
-    setStatus(els.launchStatus, result.errors.join(' '), 'error');
+    setStatus(els.launchStatus, (result.errors || ['Неизвестная ошибка']).join(' '), 'error');
   }
+});
+
+api.onProgress((progress) => {
+  if (progress.total) {
+    els.progressBar.style.width = Math.min(100, Math.round((progress.current / progress.total) * 100)) + '%';
+  }
+  const counter = progress.total ? ` (${progress.current}/${progress.total})` : '';
+  setStatus(els.launchStatus, (progress.message || progress.phase || 'Загрузка…') + counter);
 });
 
 api.onLog((text) => appendLog(text));
@@ -203,13 +193,7 @@ api.onLog((text) => appendLog(text));
 async function init() {
   currentConfig = await api.getConfig();
   els.dir.value = currentConfig.minecraftDir || '';
-  els.javaPath.value = currentConfig.javaPath || 'java';
-  els.playerName.value = currentConfig.playerName || 'JJK_Player';
-  els.accessToken.value = currentConfig.accessToken || '';
-  els.externalCommand.value = currentConfig.externalCommand || '';
-  const modeRadio = document.querySelector('input[name="mode"][value="' + currentConfig.launchMode + '"]');
-  if (modeRadio) modeRadio.checked = true;
-  els.externalRow.classList.toggle('hidden', currentConfig.launchMode !== 'external');
+  selectedVersion = currentConfig.version || null;
   await refreshVersions();
 }
 
