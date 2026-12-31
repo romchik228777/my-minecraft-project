@@ -290,5 +290,8 @@ module.exports = {
   loadVersionJson,
   buildLaunchCommand,
   launch,
-  launchExternal
+  launchExternal,
+  rulesAllow,
+  mavenPath,
+  currentOs
 };

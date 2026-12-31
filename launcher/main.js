@@ -2,6 +2,7 @@ const { app, BrowserWindow, ipcMain, dialog } = require('electron');
 const path = require('path');
 const ConfigStore = require('./src/config');
 const minecraft = require('./src/minecraft');
+const autonomous = require('./src/autonomous');
 
 let configStore;
 
@@ -58,6 +59,29 @@ function registerIpc() {
   });
 
   ipcMain.handle('minecraft:versions', (_event, dir) => minecraft.listVersions(dir));
+
+  ipcMain.handle('minecraft:remote-versions', async () => {
+    try {
+      return await autonomous.getRemoteVersions();
+    } catch (error) {
+      throw new Error('Не удалось загрузить список версий: ' + error.message);
+    }
+  });
+
+  ipcMain.handle('minecraft:auto-launch', async (event, payload) => {
+    try {
+      return await autonomous.autoLaunch({
+        minecraftDir: payload.minecraftDir,
+        versionId: payload.version,
+        playerName: payload.playerName,
+        accessToken: payload.accessToken,
+        onProgress: (progress) => event.sender.send('minecraft:progress', progress),
+        onLog: (text) => event.sender.send('minecraft:log', text)
+      });
+    } catch (error) {
+      return { ok: false, errors: [error.message || String(error)] };
+    }
+  });
 
   ipcMain.handle('minecraft:launch', (_event, payload) =>
     minecraft.launch(payload, configStore.get(), sendLog));

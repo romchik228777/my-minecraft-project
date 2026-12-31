@@ -237,6 +237,19 @@ input:focus {
 }
 .log:empty { display: none; }
 
+.progress {
+  height: 8px;
+  margin-top: 12px;
+  background: rgba(11, 6, 20, 0.9);
+  border: 1px solid var(--purple-dark);
+}
+#progress-bar {
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, var(--purple-dark), var(--purple-light));
+  transition: width 0.2s;
+}
+
 .hidden { display: none !important; }
 
 ::-webkit-scrollbar { width: 8px; }
