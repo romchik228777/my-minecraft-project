@@ -190,9 +190,10 @@ els.launch.addEventListener('click', async () => {
     : await api.launch(payload);
   els.launch.disabled = false;
   if (result.ok) {
+    const warnings = result.warnings && result.warnings.length ? ' Предупреждения: ' + result.warnings.join(' ') : '';
     setStatus(els.launchStatus, mode === 'external'
       ? 'Внешний лаунчер запущен: ' + result.command
-      : 'Minecraft запущен (PID ' + result.pid + '). Удачной охоты, текущий.', 'ok');
+      : 'Minecraft запущен (PID ' + result.pid + ').' + warnings, warnings ? 'error' : 'ok');
   } else {
     setStatus(els.launchStatus, result.errors.join(' '), 'error');
   }

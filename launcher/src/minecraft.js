@@ -203,14 +203,19 @@ function buildLaunchCommand(minecraftDir, versionId, config) {
     return { ok: false, errors: ['Не удалось прочитать JSON версии: ' + error.message] };
   }
   const { classpath, natives, missing } = resolveLibraries(json, minecraftDir);
+  const warnings = [];
   if (missing.length > 0) {
-    return {
-      ok: false,
-      errors: [
-        'Не хватает файлов библиотек (' + missing.length + '): ' + missing.slice(0, 5).join(', ') + (missing.length > 5 ? ' …' : ''),
-        'Один раз запустите эту версию через установленный лаунчер, чтобы загрузить зависимости, либо выберите режим «Через внешний лаунчер».'
-      ]
-    };
+    if (classpath.length === 0) {
+      return {
+        ok: false,
+        errors: [
+          'Не найдены библиотеки для запуска (' + missing.length + '): ' + missing.slice(0, 5).join(', ') + (missing.length > 5 ? ' …' : ''),
+          'Откройте эту версию один раз через установленный лаунчер, чтобы загрузить зависимости.'
+        ]
+      };
+    }
+    warnings.push('Не найдено файлов библиотек (' + missing.length + '): ' + missing.slice(0, 5).join(', ') + (missing.length > 5 ? ' …' : ''));
+    warnings.push('Запускаем с теми файлами, которые уже есть в папке .minecraft.');
   }
   const nativesDir = path.join(minecraftDir, 'libraries', 'jjk-natives', versionId);
   try {
@@ -231,6 +236,7 @@ function buildLaunchCommand(minecraftDir, versionId, config) {
     : (json.minecraftArguments || '').split(' ').filter(Boolean).map((a) => expand(a, variables));
   return {
     ok: true,
+    warnings,
     command: {
       javaPath: (config && config.javaPath) || 'java',
       args: [...javaArgs, json.mainClass, ...gameArgs],
@@ -256,7 +262,7 @@ function launch(payload, config, onLog) {
     child.on('spawn', () => {
       if (settled) return;
       settled = true;
-      resolve({ ok: true, pid: child.pid });
+      resolve({ ok: true, pid: child.pid, warnings: built.warnings || [] });
     });
   });
 }
