@@ -1,0 +1,15 @@
+{
+  "name": "jjk-launcher",
+  "version": "1.0.0",
+  "description": "Minecraft launcher в эстетике Jujutsu Kaisen",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "dependencies": {
+    "adm-zip": "^0.5.12"
+  },
+  "devDependencies": {
+    "electron": "^31.3.0"
+  }
+}

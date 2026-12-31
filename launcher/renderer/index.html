@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'" />
+  <title>JJK Launcher</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="void-bg"></canvas>
+  <div class="scanlines"></div>
+
+  <header>
+    <div class="logo glitch" data-text="JJK LAUNCHER">JJK LAUNCHER</div>
+    <div class="subtitle">呪術廻戦 // CURSED ENERGY EDITION</div>
+  </header>
+
+  <main>
+    <section class="panel">
+      <h2>ПУТЬ К ИГРЕ</h2>
+      <div class="row">
+        <input id="mc-dir" type="text" placeholder="C:/Users/.../ .minecraft" spellcheck="false" />
+        <button id="browse" class="btn small">ОБЗОР</button>
+      </div>
+      <div id="dir-status" class="status"></div>
+
+      <h2>ВЕРСИЯ</h2>
+      <div id="versions" class="versions">
+        <div class="empty">Укажите путь к .minecraft</div>
+      </div>
+
+      <h2>ЗАПУСК</h2>
+      <div class="row modes">
+        <label><input type="radio" name="mode" value="direct" checked /> Прямой запуск jar</label>
+        <label><input type="radio" name="mode" value="external" /> Через внешний лаунчер</label>
+      </div>
+      <div id="external-row" class="row hidden">
+        <input id="external-command" type="text" placeholder="prismlauncher {dir} {version}" spellcheck="false" />
+      </div>
+      <div class="row">
+        <label class="inline-label">Игрок:</label>
+        <input id="player-name" type="text" spellcheck="false" />
+        <label class="inline-label">Java:</label>
+        <input id="java-path" type="text" spellcheck="false" />
+      </div>
+      <div class="row">
+        <input id="access-token" type="password" placeholder="Токен сессии (необязательно, офлайн по умолчанию)" spellcheck="false" />
+      </div>
+
+      <button id="launch" class="btn launch">ЗАПУСТИТЬ MINECRAFT</button>
+      <div id="launch-status" class="status"></div>
+      <div id="log" class="log"></div>
+    </section>
+  </main>
+
+  <script src="renderer.js"></script>
+</body>
+</html>
