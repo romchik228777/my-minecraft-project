@@ -12,6 +12,9 @@ import ru.jjkclient.config.ModConfig;
 /**
  * Настройки вкладки VISUALS, которые меняют сам игровой клиент:
  * буст FPS (через опции игры), стретч 4:3 (через размер окна) и следы снега (частицы).
+ *
+ * В Minecraft 1.20.1 поля GameOptions приватные, поэтому доступ к опциям
+ * идёт через публичные getter'ы, возвращающие SimpleOption: getValue/setValue.
  */
 public class VisualManager {
     private static ModConfig config;
@@ -45,28 +48,28 @@ public class VisualManager {
         int boost = config.visuals.fpsBoost;
         if (boost == appliedBoost) return;
         if (!originalsSaved) {
-            originalParticles = client.options.particles;
-            originalShadows = client.options.entityShadows;
-            originalVsync = client.options.enableVsync;
-            originalFramerate = client.options.framerateLimit;
-            originalMipmap = client.options.mipmapLevels;
+            originalParticles = client.options.getParticles().getValue();
+            originalShadows = client.options.getEntityShadows().getValue();
+            originalVsync = client.options.getEnableVsync().getValue();
+            originalFramerate = client.options.getMaxFps().getValue();
+            originalMipmap = client.options.getMipmapLevels().getValue();
             originalsSaved = true;
         }
         if (boost <= 0) {
-            client.options.particles = originalParticles;
-            client.options.entityShadows = originalShadows;
-            client.options.enableVsync = originalVsync;
-            client.options.framerateLimit = originalFramerate;
-            client.options.mipmapLevels = originalMipmap;
+            client.options.getParticles().setValue(originalParticles);
+            client.options.getEntityShadows().setValue(originalShadows);
+            client.options.getEnableVsync().setValue(originalVsync);
+            client.options.getMaxFps().setValue(originalFramerate);
+            client.options.getMipmapLevels().setValue(originalMipmap);
         } else {
-            client.options.particles = ParticlesMode.MIN;
+            client.options.getParticles().setValue(ParticlesMode.MIN);
             if (boost >= 2) {
-                client.options.entityShadows = false;
-                client.options.enableVsync = false;
+                client.options.getEntityShadows().setValue(false);
+                client.options.getEnableVsync().setValue(false);
             }
             if (boost >= 3) {
-                client.options.framerateLimit = 120;
-                client.options.mipmapLevels = 0;
+                client.options.getMaxFps().setValue(120);
+                client.options.getMipmapLevels().setValue(0);
             }
         }
         client.options.write();
