@@ -217,6 +217,12 @@ function buildLaunchCommand(minecraftDir, versionId, config) {
     warnings.push('Не найдено файлов библиотек (' + missing.length + '): ' + missing.slice(0, 5).join(', ') + (missing.length > 5 ? ' …' : ''));
     warnings.push('Запускаем с теми файлами, которые уже есть в папке .minecraft.');
   }
+  const clientJar = path.join(minecraftDir, 'versions', versionId, versionId + '.jar');
+  if (fs.existsSync(clientJar)) {
+    classpath.unshift(clientJar);
+  } else {
+    warnings.push('Client jar не найден: ' + clientJar);
+  }
   const nativesDir = path.join(minecraftDir, 'libraries', 'jjk-natives', versionId);
   try {
     extractNatives(natives, nativesDir);
